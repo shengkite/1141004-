@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>語音筆記</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 35px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+            font-size: 28px;
+        }
+        
+        .settings-toggle {
+            text-align: right;
+            margin-bottom: 15px;
+        }
+        
+        .settings-btn {
+            background: none;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: underline;
+            padding: 5px 10px;
+        }
+        
+        .settings-btn:hover {
+            color: #5568d3;
+        }
+        
+        .settings-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .settings-panel.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .user-info {
+            background: #f0f4ff;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #555;
+        }
+        
+        .user-info strong {
+            color: #667eea;
+        }
+        
+        .recorder-box {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 30px 20px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .record-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            font-weight: 600;
+        }
+        
+        .record-btn:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .record-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .record-btn.recording {
+            background: #e74c3c;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .timer {
+            margin-top: 15px;
+            font-size: 32px;
+            color: #667eea;
+            font-weight: 700;
+            letter-spacing: 2px;
+            display: none;
+        }
+        
+        .timer.active {
+            display: block;
+        }
+        
+        .file-name-input {
+            margin-bottom: 15px;
+        }
+        
+        .file-name-input input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+        
+        .file-name-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .audio-preview {
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        .audio-preview audio {
+            width: 100%;
+            border-radius: 8px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .upload-btn, .reset-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-btn {
+            background: #28a745;
+            color: white;
+        }
+        
+        .upload-btn:hover:not(:disabled) {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .upload-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .reset-btn {
+            background: #6c757d;
+            color: white;
+            display: none;
+        }
+        
+        .reset-btn:hover {
+            background: #5a6268;
+        }
+        
+        .status {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .status.show {
+            display: block;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.processing {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .history {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+        
+        .history-title {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #555;
+        }
+        
+        .history-item .time {
+            color: #999;
+            font-size: 11px;
+        }
+        
+        .history-item .name {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .clear-history {
+            background: none;
+            border: none;
+            color: #e74c3c;
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 語音筆記</h1>
+        
+        <div class="settings-toggle">
+            <button class="settings-btn" onclick="toggleSettings()">⚙️ 設定</button>
+        </div>
+        
+        <div class="settings-panel" id="settingsPanel">
+            <div class="form-group">
+                <label>🔗 Webhook URL</label>
+                <input type="text" id="webhookUrl" placeholder="https://your-n8n.com/webhook/upload-notes">
+            </div>
+        </div>
+        
+        <div class="user-info">
+            <strong>使用者 ID:</strong> <span id="displayUserId"></span>
+        </div>
+        
+        <div class="file-name-input">
+            <input type="text" id="fileName" placeholder="📝 輸入筆記名稱 (例: 會議記錄)">
+        </div>
+        
+        <div class="recorder-box">
+            <button class="record-btn" id="recordBtn">開始錄音</button>
+            <div class="timer" id="timer">00:00</div>
+        </div>
+        
+        <div class="audio-preview" id="audioPreview">
+            <audio id="audioPlayer" controls></audio>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="upload-btn" id="uploadBtn" disabled>上傳</button>
+            <button class="reset-btn" id="resetBtn">重錄</button>
+        </div>
+        
+        <div class="status" id="status"></div>
+        
+        <div class="history" id="historySection" style="display: none;">
+            <div class="history-title">📋 最近記錄</div>
+            <div class="history-list" id="historyList"></div>
+            <button class="clear-history" onclick="clearHistory()">清除歷史</button>
+        </div>
+    </div>
+
+    <script>
+        // 初始化
+        let mediaRecorder;
+        let audioChunks = [];
+        let isRecording = false;
+        let audioBlob = null;
+        let timerInterval = null;
+        let recordingSeconds = 0;
+        let userId = generateUserId();
+        
+        // 寫死的 Webhook URL
+        const WEBHOOK_URL = 'https://xyzctkite.zeabur.app/webhook/upload-notes';
+        
+        const recordBtn = document.getElementById('recordBtn');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const status = document.getElementById('status');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioPreview = document.getElementById('audioPreview');
+        const webhookUrl = document.getElementById('webhookUrl');
+        const fileName = document.getElementById('fileName');
+        const timer = document.getElementById('timer');
+        const displayUserId = document.getElementById('displayUserId');
+        
+        // 生成唯一使用者ID
+        function generateUserId() {
+            const stored = localStorage.getItem('userId');
+            if (stored) return stored;
+            
+            const newId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('userId', newId);
+            return newId;
+        }
+        
+        // 載入儲存的設定
+        function loadSettings() {
+            displayUserId.textContent = userId;
+            webhookUrl.value = WEBHOOK_URL;
+            webhookUrl.disabled = true;
+            
+            loadHistory();
+        }
+        
+        // 切換設定面板
+        function toggleSettings() {
+            const panel = document.getElementById('settingsPanel');
+            panel.classList.toggle('active');
+        }
+        
+        // 自動生成檔案名稱
+        function generateFileName() {
+            if (!fileName.value.trim()) {
+                const now = new Date();
+                const dateStr = `${now.getMonth()+1}月${now.getDate()}日`;
+                const timeStr = `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+                fileName.value = `語音筆記_${dateStr}_${timeStr}`;
+            }
+        }
+        
+        // 錄音功能
+        recordBtn.addEventListener('click', toggleRecording);
+        uploadBtn.addEventListener('click', uploadAudio);
+        resetBtn.addEventListener('click', resetRecording);
+        
+        async function toggleRecording() {
+            if (!isRecording) {
+                await startRecording();
+            } else {
+                stopRecording();
+            }
+        }
+        
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                recordingSeconds = 0;
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = () => {
+                    audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    audioPlayer.src = audioUrl;
+                    audioPreview.style.display = 'block';
+                    uploadBtn.disabled = false;
+                    resetBtn.style.display = 'block';
+                    generateFileName();
+                    clearInterval(timerInterval);
+                };
+                
+                mediaRecorder.start();
+                isRecording = true;
+                recordBtn.textContent = '⏹ 停止';
+                recordBtn.classList.add('recording');
+                timer.classList.add('active');
+                
+                timerInterval = setInterval(() => {
+                    recordingSeconds++;
+                    const min = Math.floor(recordingSeconds / 60);
+                    const sec = recordingSeconds % 60;
+                    timer.textContent = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+                }, 1000);
+                
+            } catch (error) {
+                showStatus('❌ 無法存取麥克風', 'error');
+            }
+        }
+        
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                isRecording = false;
+                recordBtn.textContent = '🎤 開始錄音';
+                recordBtn.classList.remove('recording');
+                timer.classList.remove('active');
+            }
+        }
+        
+        async function uploadAudio() {
+            if (!audioBlob) {
+                showStatus('❌ 請先錄製音訊', 'error');
+                return;
+            }
+            
+            showStatus('⏳ 處理中...<span class="loading"></span>', 'processing');
+            uploadBtn.disabled = true;
+            recordBtn.disabled = true;
+            
+            try {
+                const formData = new FormData();
+                formData.append('audio_file', audioBlob, 'recording.webm');
+                formData.append('userId', userId);
+                formData.append('fileName', fileName.value.trim() || '語音筆記');
+                
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const result = await response.text();
+                showStatus('✅ ' + result, 'success');
+                
+                // 加入歷史記錄
+                addToHistory(fileName.value.trim() || '語音筆記');
+                
+                // 3秒後自動重置
+                setTimeout(() => {
+                    resetRecording();
+                    fileName.value = '';
+                }, 3000);
+                
+            } catch (error) {
+                showStatus('❌ 上傳失敗: ' + error.message, 'error');
+                uploadBtn.disabled = false;
+                recordBtn.disabled = false;
+            }
+        }
+        
+        function resetRecording() {
+            audioBlob = null;
+            audioChunks = [];
+            recordingSeconds = 0;
+            audioPreview.style.display = 'none';
+            audioPlayer.src = '';
+            uploadBtn.disabled = true;
+            resetBtn.style.display = 'none';
+            recordBtn.disabled = false;
+            timer.textContent = '00:00';
+            timer.classList.remove('active');
+            status.classList.remove('show');
+        }
+        
+        function showStatus(message, type) {
+            status.innerHTML = message;
+            status.className = 'status show ' + type;
+        }
+        
+        // 歷史記錄功能
+        function addToHistory(name) {
+            const history = JSON.parse(localStorage.getItem('uploadHistory') || '[]');
+            const now = new Date();
+            const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+            
+            history.unshift({ name, time: timeStr });
+            if (history.length > 10) history.pop();
+            
+            localStorage.setItem('uploadHistory', JSON.stringify(history));
+            loadHistory();
+        }
+        
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('uploadHistory') || '[]');
+            const historySection = document.getElementById('historySection');
+            const historyList = document.getElementById('historyList');
+            
+            if (history.length === 0) {
+                historySection.style.display = 'none';
+                return;
+            }
+            
+            historySection.style.display = 'block';
+            historyList.innerHTML = history.map(item => `
+                <div class="history-item">
+                    <div class="name">${item.name}</div>
+                    <div class="time">${item.time}</div>
+                </div>
+            `).join('');
+        }
+        
+        function clearHistory() {
+            if (confirm('確定要清除所有歷史記錄嗎?')) {
+                localStorage.removeItem('uploadHistory');
+                loadHistory();
+            }
+        }
+        
+        // 頁面載入時初始化
+        loadSettings();
+    </script>
+</body>
+</html>
